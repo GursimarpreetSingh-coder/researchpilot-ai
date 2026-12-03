@@ -40,29 +40,39 @@ def generate_document_embedding(text: str) -> list[float]:
     if client is None:
         return _offline_embedding(text)
 
-    response = client.models.embed_content(
-        model=MODEL,
-        contents=text,
-        config=types.EmbedContentConfig(
-            task_type="RETRIEVAL_DOCUMENT",
-            output_dimensionality=768,
-        ),
-    )
-
-    return response.embeddings[0].values
+    try:
+        response = client.models.embed_content(
+            model=MODEL,
+            contents=text,
+            config=types.EmbedContentConfig(
+                task_type="RETRIEVAL_DOCUMENT",
+                output_dimensionality=768,
+            ),
+        )
+        return response.embeddings[0].values
+    except Exception as error:
+        error_text = str(error)
+        if "FAILED_PRECONDITION" in error_text or "location is not supported" in error_text.lower():
+            return _offline_embedding(text)
+        raise
 
 
 def generate_query_embedding(text: str) -> list[float]:
     if client is None:
         return _offline_embedding(text)
 
-    response = client.models.embed_content(
-        model=MODEL,
-        contents=text,
-        config=types.EmbedContentConfig(
-            task_type="RETRIEVAL_QUERY",
-            output_dimensionality=768,
-        ),
-    )
-
-    return response.embeddings[0].values
+    try:
+        response = client.models.embed_content(
+            model=MODEL,
+            contents=text,
+            config=types.EmbedContentConfig(
+                task_type="RETRIEVAL_QUERY",
+                output_dimensionality=768,
+            ),
+        )
+        return response.embeddings[0].values
+    except Exception as error:
+        error_text = str(error)
+        if "FAILED_PRECONDITION" in error_text or "location is not supported" in error_text.lower():
+            return _offline_embedding(text)
+        raise

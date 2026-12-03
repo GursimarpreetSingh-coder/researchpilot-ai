@@ -257,8 +257,12 @@ def generate_embedding(text: str) -> list[float]:
             contents=text,
         )
     except Exception as error:
-        if "429" in str(error) or "RESOURCE_EXHAUSTED" in str(error):
-            retry_match = re.search(r"retry in ([0-9.]+)s", str(error), re.IGNORECASE)
+        error_text = str(error)
+        if "FAILED_PRECONDITION" in error_text or "location is not supported" in error_text.lower():
+            from app.services.embedding_service import generate_query_embedding
+            return generate_query_embedding(text)
+        if "429" in error_text or "RESOURCE_EXHAUSTED" in error_text:
+            retry_match = re.search(r"retry in ([0-9.]+)s", error_text, re.IGNORECASE)
             retry_seconds = int(float(retry_match.group(1))) if retry_match else None
             raise ProviderRateLimitError(retry_seconds) from error
         raise
@@ -326,7 +330,15 @@ def generate_answer(prompt: str) -> str:
             return response.text
         except Exception as error:
             last_error = error
-            if "429" not in str(error) and "RESOURCE_EXHAUSTED" not in str(error):
+            error_text = str(error)
+            if (
+                "FAILED_PRECONDITION" in error_text
+                or "location is not supported" in error_text.lower()
+                or "403" in error_text
+                or "PERMISSION_DENIED" in error_text
+            ):
+                return _offline_answer(prompt)
+            if "429" not in error_text and "RESOURCE_EXHAUSTED" not in error_text:
                 raise
 
     retry_match = re.search(r"retry in ([0-9.]+)s", str(last_error), re.IGNORECASE)
