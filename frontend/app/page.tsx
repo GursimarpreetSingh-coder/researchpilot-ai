@@ -50,7 +50,10 @@ import {
 } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 const API =
-  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== "undefined" && window.location.hostname === "localhost"
+    ? "http://127.0.0.1:8000"
+    : "https://researchpilot-ai-backend.onrender.com");
 
 const USER_ID = "d966b8fa-4a1f-48a8-a71d-3ad3cc76971a";
 const PAPER_ID = "fce118f6-84ab-4429-8d58-d1fdbc280701";
